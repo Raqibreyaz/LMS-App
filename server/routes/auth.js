@@ -1,86 +1,61 @@
 import express from "express";
-import jwt from "jsonwebtoken";
 import User from "../models/User.js";
+import Session from "../models/Session.js";
 
 const router = express.Router();
 
 // Register new user
 router.post("/register", async (req, res) => {
-  try {
-    const { email, password, name } = req.body;
+  const sessionId = req.session;
+  const { email, password, name } = req.body;
+  if (!email || !password || !name)
+    return res.status(400).json({ error: "all fields are required!" });
 
-    // Check if user already exists
-    const existingUser = await User.findOne({ email });
-    if (existingUser) {
-      return res.status(400).json({ message: "User already exists" });
-    }
-
-    // Create new user
-    const user = new User({
-      email,
-      password,
-      name,
-    });
-
-    await user.save();
-
-    // Generate JWT token
-    const token = jwt.sign(
-      { userId: user._id },
-      process.env.JWT_SECRET || "your-secret-key",
-      { expiresIn: "24h" }
-    );
-
-    res.status(201).json({
-      message: "User registered successfully",
-      token,
-      user: {
-        id: user._id,
-        email: user.email,
-        name: user.name,
-      },
-    });
-  } catch (error) {
-    res.status(500).json({ message: error.message });
+  const session = await Session.findById(sessionId);
+  if (session.user) {
+    return res.status(400).json({ error: "User already registered!" });
   }
+
+  const user = await User.insertOne({ email, password, name });
+  session.user = user._id;
+  await session.save();
+
+  res.status(201).json({
+    message: "User registered successfully",
+  });
 });
 
 // Login user
 router.post("/login", async (req, res) => {
-  try {
-    const { email, password } = req.body;
+  const { email, password } = req.body;
+  if (!email || !password)
+    return res.status(400).json({ error: "all fields are required!" });
 
-    // Find user
-    const user = await User.findOne({ email });
-    if (!user) {
-      return res.status(401).json({ message: "Invalid credentials" });
-    }
-
-    // Check password
-    const isPasswordValid = await user.comparePassword(password);
-    if (!isPasswordValid) {
-      return res.status(401).json({ message: "Invalid credentials" });
-    }
-
-    // Generate JWT token
-    const token = jwt.sign(
-      { userId: user._id },
-      process.env.JWT_SECRET || "your-secret-key",
-      { expiresIn: "24h" }
-    );
-
-    res.json({
-      message: "Login successful",
-      token,
-      user: {
-        id: user._id,
-        email: user.email,
-        name: user.name,
-      },
-    });
-  } catch (error) {
-    res.status(500).json({ message: error.message });
+  // Find user
+  const user = await User.findOne({ email });
+  if (!user) {
+    return res.status(401).json({ message: "Invalid credentials" });
   }
+
+  // Check password
+  const isPasswordValid = await user.comparePassword(password);
+  if (!isPasswordValid) {
+    return res.status(401).json({ message: "Invalid credentials" });
+  }
+
+  res.json({
+    message: "Login successful",
+  });
+});
+
+router.get("/", async (req, res) => {
+  const sessionId = req.session;
+  const session = await Session.findById(sessionId).populate("user").lean();
+
+  if (!session.user)
+    return res.status(400).json({ error: "Unauthenticated User!" });
+
+  res.status(200).json({ email: session.user.email, name: session.user.name });
 });
 
 export default router;

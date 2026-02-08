@@ -5,7 +5,7 @@ import { connectDB } from "./config/db.js";
 import courseRoutes from "./routes/courses.js";
 import cartRoutes from "./routes/cart.js";
 import authRoutes from "./routes/auth.js";
-import { authenticateToken } from "./middleware/auth.js";
+import { createSessionWhenNotCreated } from "./middleware/createSession.js";
 import { seedDatabase } from "./seed.js";
 
 await connectDB();
@@ -25,9 +25,9 @@ app.use(cookieParser());
 app.use(express.json());
 
 // Routes
-app.use("/courses", courseRoutes);
-app.use("/cart", authenticateToken, cartRoutes);
-app.use("/auth", authRoutes);
+app.use("/courses", createSessionWhenNotCreated, courseRoutes);
+app.use("/cart", createSessionWhenNotCreated, cartRoutes);
+app.use("/auth", createSessionWhenNotCreated, authRoutes);
 
 app.listen(PORT, () => {
   console.log(`Server is running on port ${PORT}`);
