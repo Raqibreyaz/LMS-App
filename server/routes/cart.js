@@ -6,7 +6,7 @@ import Cart from "../models/Cart.js";
 const router = express.Router();
 
 router.get("/", async (req, res) => {
-  const sessionId = req.session;
+  const { sessionId, userId } = req.session;
 
   const cart = await Cart.findOne({ sessionId });
 
@@ -35,7 +35,7 @@ router.get("/", async (req, res) => {
 });
 
 router.post("/:courseId", async (req, res) => {
-  const sessionId = req.session;
+  const { sessionId, userId } = req.session;
   const courseId = req.params.courseId;
 
   const result = await Cart.updateOne(
@@ -56,7 +56,7 @@ router.post("/:courseId", async (req, res) => {
 });
 
 router.delete("/:courseId", async (req, res) => {
-  const sessionId = req.session;
+  const { sessionId, userId } = req.session;
   const courseId = req.params.courseId;
 
   const result = await Cart.updateOne(

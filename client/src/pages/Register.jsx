@@ -1,12 +1,15 @@
 import { useState } from "react";
+import { useAuth } from "../context/AuthContext";
+
 export default function Register() {
   const [name, setName] = useState("Shubham Semwal");
   const [email, setEmail] = useState("shubham@gmail.com");
   const [password, setPassword] = useState("shubham@123");
+  const { register } = useAuth();
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    console.log({ name, email, password });
+    register(email, password, name);
   };
 
   return (

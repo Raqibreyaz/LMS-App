@@ -21,7 +21,7 @@ app.use(
     credentials: true,
   }),
 );
-app.use(cookieParser());
+app.use(cookieParser("my-super-secret-key"));
 app.use(express.json());
 
 // Routes
