@@ -1,22 +1,12 @@
 import express from "express";
-import Session from "../models/Session.js";
 import Course from "../models/Course.js";
 import Cart from "../models/Cart.js";
 
 const router = express.Router();
 
 router.get("/", async (req, res) => {
-  const { sessionId, userId } = req.session;
-
-  const cart = await Cart.findOne({ sessionId });
-
-  // create cart when not exists and update the session
-  if (!cart) {
-    const newCart = await Cart.insertOne({ sessionId, courses: [] });
-    await Session.findByIdAndUpdate(sessionId, { cart: newCart.id });
-
-    return res.status(200).json({ cart: [] });
-  }
+  const { cartId } = req.session;
+  const cart = await Cart.findById(cartId).lean();
 
   // take all the courses available in the cart
   const courseIds = cart.courses.map((course) => course.courseId);
@@ -35,17 +25,17 @@ router.get("/", async (req, res) => {
 });
 
 router.post("/:courseId", async (req, res) => {
-  const { sessionId, userId } = req.session;
+  const { cartId } = req.session;
   const courseId = req.params.courseId;
 
   const result = await Cart.updateOne(
-    { sessionId, "courses.courseId": courseId },
+    { _id: cartId, "courses.courseId": courseId },
     { $inc: { "courses.$.quantity": 1 } },
   );
 
   if (result.matchedCount === 0) {
     const result = await Cart.updateOne(
-      { sessionId },
+      { _id: cartId },
       { $push: { courses: { courseId, quantity: 1 } } },
     );
 
@@ -56,11 +46,11 @@ router.post("/:courseId", async (req, res) => {
 });
 
 router.delete("/:courseId", async (req, res) => {
-  const { sessionId, userId } = req.session;
+  const { cartId } = req.session;
   const courseId = req.params.courseId;
 
   const result = await Cart.updateOne(
-    { sessionId },
+    { _id: cartId },
     // {$pull:{"courses.courseId":courseId}}
     { $pull: { courses: { courseId } } },
   );

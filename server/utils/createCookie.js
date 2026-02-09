@@ -2,11 +2,13 @@ export default function createCookie(
   res,
   sessionId,
   userId,
+  cartId,
   expiryTime = Math.round(Date.now() / 1000) + 3600 * 24,
 ) {
   const payload = JSON.stringify({
     sessionId,
     userId,
+    cartId,
   });
 
   res.cookie("sessionToken", payload, {

@@ -2,11 +2,6 @@ import mongoose from "mongoose";
 
 const cartSchema = new mongoose.Schema(
   {
-    sessionId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Session",
-      required: true,
-    },
     courses: [
       {
         courseId: {
